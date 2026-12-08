@@ -1,0 +1,19 @@
+{
+  "slug": "explainervids-demo",
+  "title": "How ExplainerVids Works",
+  "theme": "dark",
+  "voice": "af_heart",
+  "speed": 1.12,
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "scene_head": 0.30,
+  "line_gap": 0.24,
+  "scene_tail": 0.45,
+  "preset": "veryfast",
+  "crf": 17,
+  "pronounce": {
+    "ExplainerVids": "Explainer Vids",
+    "GPU": "G P U"
+  }
+}
