@@ -350,6 +350,8 @@ def _cmd_render(args: argparse.Namespace) -> int:
     for sc in res["scenes"]:
         if sc["cached"]:
             print(f"  {sc['id']:<10} CACHED  ({sc['frames']} frames)")
+        elif sc["bar_only"]:
+            print(f"  {sc['id']:<10} BAR   {sc['frames']:>5} frames (body cached, top bar redrawn)  {sc['elapsed_s']:>5.2f}s")
         else:
             print(
                 f"  {sc['id']:<10} {sc['backend_used'].upper():<4}  "
@@ -357,7 +359,7 @@ def _cmd_render(args: argparse.Namespace) -> int:
                 f"{sc['elapsed_s']:>5.2f}s  {sc['fps']:>6.1f} fps"
             )
     print(
-        f"[render] rendered={res['rendered_scenes']}/{res['total_scenes']} "
+        f"[render] redrawn={res['redrawn_scenes']} bar_only={res['bar_only_scenes']} cached={res['cached_scenes']} "
         f"frames={res['rendered_frames']} dedup={res['dedup_pct']:.1f}% "
         f"effective_fps={res['effective_fps']:.1f} ({res['elapsed_s']:.2f}s)"
     )
@@ -453,7 +455,7 @@ def _cmd_build(args: argparse.Namespace) -> int:
         force=args.force,
     )
     ren_note = (
-        f"{ren['rendered_scenes']}/{ren['total_scenes']} scenes, "
+        f"{ren['redrawn_scenes']} redrawn + {ren['bar_only_scenes']} bar-only of {ren['total_scenes']} scenes, "
         f"{ren['effective_fps']:.1f} fps, {ren['dedup_pct']:.1f}% dedup"
         if ren["rendered_scenes"] > 0
         else f"all {ren['total_scenes']} scenes cached"

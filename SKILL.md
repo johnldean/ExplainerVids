@@ -25,7 +25,7 @@ Use **ExplainerVids** to build crisp 1080p 30 fps narrated animated explainer vi
 2. **Deep Polish Mode (When the user asks):**
    1. Run `explainervids preview <dir> --all` to inspect every cue beat.
    2. Refine visual metaphors, custom proportional silhouettes, pacing, and transitions on targeted scenes.
-   3. Because scenes are independently cached and assembled with `ffmpeg -c:v copy`, editing one scene rebuilds in a few seconds without touching the rest of the video.
+   3. Because scenes are independently cached and assembled with `ffmpeg -c:v copy`, editing one scene rebuilds in a few seconds without touching the rest of the video. A scene's body redraws only when its own inputs change (its file, the modules and data files it read, its cues and length); a timing change elsewhere only re-encodes its top bar from the cached lossless body in `build/video/body/`. Files opened outside Python `open()` or Skia's loaders need `note_dependency(path)` (`from explainervids.core import note_dependency`), and scenes must not read absolute times from `ctx.timeline`.
 
 ## Fast workflow (overlap audio + parallelize scenes)
 
@@ -98,6 +98,8 @@ def build_scene(ctx: SceneContext) -> Scene:
     scene.on_draw(render)
     return scene
 ```
+
+`ctx` also gives `ctx.chapter_number` and, in a question stop, `ctx.stop`, `ctx.stop_slide` and `ctx.stop_slides` (use these instead of parsing `SCRIPT.md`, which would make every scene depend on the whole script).
 
 ### Visual design defaults
 

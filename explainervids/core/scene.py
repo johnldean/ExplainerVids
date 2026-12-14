@@ -37,6 +37,16 @@ class SceneContext:
         self.end: float = float(scene_data.get("end", self.start + float(scene_data.get("duration", 0.0))))
         self.duration: float = float(scene_data.get("duration", max(0.0, self.end - self.start)))
         self.cues: list[dict] = list(scene_data.get("cues", []))
+        self.chapter_number: int | None = next(
+            (ch.get("number") for ch in timeline.get("chapters", []) if ch.get("index") == self.chapter_index), None
+        )
+        # Question stop this scene belongs to (0 = none), and its place among the stop's scenes (1-based).
+        self.stop: int = int(scene_data.get("stop", 0) or 0)
+        stop = next((s for s in timeline.get("stops", []) if s.get("index") == self.stop), None) if self.stop else None
+        ids = [str(i) for i in (stop or {}).get("scene_ids", [])]
+        self.stop_title: str = str((stop or {}).get("title", ""))
+        self.stop_slides: int = len(ids)
+        self.stop_slide: int = ids.index(self.id) + 1 if self.id in ids else 0
 
         self._cue_map: dict[str, dict] = {}
         for raw in self.cues:

@@ -8,6 +8,7 @@ from explainervids.render.engine import (
     load_scene_module,
     make_scene_loader,
     render_project,
+    scene_body_key,
 )
 from explainervids.render.preview import render_previews
 
@@ -21,4 +22,5 @@ __all__ = [
     "make_scene_loader",
     "render_previews",
     "render_project",
+    "scene_body_key",
 ]

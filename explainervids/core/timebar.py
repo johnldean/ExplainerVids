@@ -39,6 +39,25 @@ def _truncate_to_width(text: str, font: skia.Font, max_w: float) -> str:
     return text[:lo].rstrip() + ell if lo > 0 else ""
 
 
+def timebar_state(timeline: dict, global_t: float, subpixel: int = 8) -> tuple:
+    """What the bar shows at `global_t`: playhead x (to 1/`subpixel` px), active chapter, and stop states.
+
+    Frames with equal state draw identical bars, so a strip renderer can reuse the previous strip.
+    """
+    total_dur = max(1e-6, float(timeline.get("duration", 1.0)))
+    t = clamp(global_t, 0.0, total_dur)
+    x = round(clamp(t / total_dur) * _RAIL_W * subpixel)
+    active = -1
+    for i, ch in enumerate(timeline.get("chapters") or []):
+        if float(ch.get("start", 0.0)) <= t < float(ch.get("end", total_dur)):
+            active = i
+            break
+    stops = tuple(
+        2 if t >= float(st["end"]) else (1 if float(st["start"]) <= t else 0) for st in timeline.get("stops") or []
+    )
+    return (x, active, stops)
+
+
 def draw_timebar(
     canvas: skia.Canvas,
     timeline: dict,

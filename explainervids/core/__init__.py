@@ -35,6 +35,7 @@ from explainervids.core.easing import (
     stagger,
     window,
 )
+from explainervids.core.deps import note_dependency
 from explainervids.core.layout import SAFE_RECT, BBoxCollector, BBoxRecord, Rect
 from explainervids.core.scene import Scene, SceneContext
 from explainervids.core.timebar import draw_timebar
@@ -52,6 +53,7 @@ __all__ = [
     "check_scene_layout",
     "clamp",
     "draw_timebar",
+    "note_dependency",
     "ease_in_back",
     "ease_in_cubic",
     "ease_in_expo",
