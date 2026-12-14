@@ -29,6 +29,7 @@ class SceneSpec:
     chapter_title: str
     stop: int = 0
     stop_title: str = ""
+    captions: bool = True
     visual_notes: list[str] = field(default_factory=list)
     cues: list[Cue] = field(default_factory=list)
 
@@ -94,6 +95,7 @@ _RE_SCENE = re.compile(r"^##\s+([A-Za-z0-9_\-]+)\s*(.*?)\s*$")
 _RE_HOLD = re.compile(r"^-\s+`([^`]+)`\s+HOLD\s+([0-9]+(?:\.[0-9]+)?)\s*(?::\s*(.*))?$", re.IGNORECASE)
 _RE_SPEECH = re.compile(r"^-\s+`([^`]+)`\s+([A-Z0-9_]+)\s*:\s*(.+?)\s*$")
 _RE_TITLE = re.compile(r"^Title:\s*\*\*(.+?)\*\*\s*$|^Title:\s*(.+?)\s*$", re.IGNORECASE)
+_RE_CAPTIONS = re.compile(r"^CAPTIONS:\s*(on|off)\s*$", re.IGNORECASE)
 _RE_META = re.compile(r"^(Voice|Speed|FPS|Width|Height):\s*(.+?)\s*$", re.IGNORECASE)
 
 
@@ -179,6 +181,14 @@ def parse_script(path: str | Path) -> ScriptDoc:
             )
             cur_chapter.scene_ids.append(sid)
             scenes.append(cur_scene)
+            continue
+
+        m_cap = _RE_CAPTIONS.match(line)
+        if m_cap:
+            in_visual = False
+            if cur_scene is None:
+                raise ValueError(f"{p}:{idx}: CAPTIONS line before any scene heading")
+            cur_scene.captions = m_cap.group(1).lower() == "on"
             continue
 
         if line.startswith("VISUAL:"):

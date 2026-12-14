@@ -113,9 +113,10 @@ def build_scene(ctx: SceneContext) -> Scene:
 3. `explainervids estimate <dir>`: Predict runtime from `SCRIPT.md` word count before TTS.
 4. `explainervids tts <dir> [--workers N] [--backend kokoro|silent]`: Parallel cached narration synthesis.
 5. `explainervids verify <dir> [--workers N]`: Two-pass faster-whisper listening verification.
-6. `explainervids timeline <dir>`: Build `timeline.json`, `narration.wav`, `.vtt`/`.srt` captions, and FFmpeg chapters.
+6. `explainervids timeline <dir>`: Build `timeline.json`, `narration.wav`, `.vtt`/`.srt` captions, and FFmpeg chapters. A `CAPTIONS: off` line under a scene heading, or `"captions": {"stops": false}` in `project.json`, leaves those lines out of the captions; `"stop_name": "Practice"` names bare stop headings "Practice 1", "Practice 2" in the chapter list.
 7. `explainervids check <dir>`: Fast (`~0.1s`) overlap, safe-zone, and font-floor verification.
 8. `explainervids preview <dir> [--scene S01] [--all] [--from-mp4]`: Hero stills and contact sheets.
 9. `explainervids render <dir> [--scenes S01] [--jobs N] [--backend auto|gpu|cpu] [--preset veryfast]`: Parallel scene rendering.
 10. `explainervids assemble <dir>`: Instant `-c:v copy` mux, poster extraction, and `final_check.json`.
 11. `explainervids build <dir>`: Streamlined end-to-end pipeline with stage timing report.
+12. `explainervids export <dir> [--out DIR] [--name NAME]`: Publish folder with `<name>.mp4` (chapters), `<name>.vtt`, `poster.png` and stills set in `project.json`, e.g. `"export": {"dir": "out_web", "name": "lesson", "stills": {"cards/ch{chapter}.png": "*.card+2"}}` (cue id or glob, plus seconds).

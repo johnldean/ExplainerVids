@@ -83,6 +83,10 @@ def load_project_config(project_dir: str | Path, script: ScriptDoc | None = None
         if "crf" in raw["video"]:
             video["crf"] = int(raw["video"]["crf"])
 
+    captions = {"stops": True}
+    if isinstance(raw.get("captions"), dict) and "stops" in raw["captions"]:
+        captions["stops"] = bool(raw["captions"]["stops"])
+
     return {
         "slug": slug,
         "title": title,
@@ -97,6 +101,9 @@ def load_project_config(project_dir: str | Path, script: ScriptDoc | None = None
         "pronounce": pronounce,
         "timing": timing,
         "video": video,
+        "captions": captions,
+        "stop_name": str(raw.get("stop_name") or ""),
+        "export": dict(raw.get("export") or {}),
     }
 
 

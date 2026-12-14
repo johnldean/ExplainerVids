@@ -106,7 +106,21 @@ def _write_chapters_ffmeta(path: Path, title: str, chapters: list[dict[str, Any]
     path.write_text("\n".join(lines), encoding="utf-8")
 
 
-def _player_chapters(chapters: list[dict[str, Any]], stops: list[dict[str, Any]]) -> list[dict[str, Any]]:
+_GENERIC_STOPS = {"q": "Quiz", "quiz": "Quiz", "practice": "Practice", "question": "Questions",
+                  "questions": "Questions", "question break": "Questions"}
+
+
+def stop_label(stop: dict[str, Any], stop_name: str = "") -> str:
+    """Player name for a question stop: a bare heading (`# Q`, `# Practice`) becomes "<name> <n>"; others keep their text."""
+    generic = _GENERIC_STOPS.get(str(stop["title"]).strip().lower())
+    if generic is None:
+        return str(stop["title"])
+    return f"{stop_name or generic} {stop['index']}"
+
+
+def _player_chapters(
+    chapters: list[dict[str, Any]], stops: list[dict[str, Any]], stop_name: str = ""
+) -> list[dict[str, Any]]:
     """Player chapter list: each chapter split at its stops, so a player's chapter menu can jump to every stop."""
     out: list[dict[str, Any]] = []
     for ch in chapters:
@@ -115,8 +129,7 @@ def _player_chapters(chapters: list[dict[str, Any]], stops: list[dict[str, Any]]
         for st in (s for s in stops if s["chapter_index"] == ch["index"]):
             if float(st["start"]) > t + 1e-6:
                 out.append({"title": name, "start": t, "end": float(st["start"])})
-            out.append({"title": f"Quiz {st['index']}" if st["title"] in ("Q", "Quiz") else st["title"],
-                        "start": float(st["start"]), "end": float(st["end"])})
+            out.append({"title": stop_label(st, stop_name), "start": float(st["start"]), "end": float(st["end"])})
             t = float(st["end"])
         if float(ch["end"]) > t + 1e-6:
             out.append({"title": name, "start": t, "end": float(ch["end"])})
@@ -219,6 +232,7 @@ def build_timeline(
                     "kind": "speech",
                     "speaker": cue.speaker,
                     "text": cue.text,
+                    "caption": sc.captions and (config["captions"]["stops"] or not sc.stop),
                     "start": round(c_start, 6),
                     "end": round(c_end, 6),
                     "duration": round(dur, 6),
@@ -227,7 +241,8 @@ def build_timeline(
                     "wav": rel_wav,
                 }
                 cues_out.append(cue_entry)
-                speech_cues_out.append(cue_entry)
+                if cue_entry["caption"]:
+                    speech_cues_out.append(cue_entry)
                 local_t = c_local_end
 
                 if idx + 1 < len(sc.cues) and sc.cues[idx + 1].kind == "speech":
@@ -343,7 +358,7 @@ def build_timeline(
 
     _write_vtt(vtt_path, speech_cues_out)
     _write_srt(srt_path, speech_cues_out)
-    _write_chapters_ffmeta(ffmeta_path, title, _player_chapters(chapters_out, stops_out))
+    _write_chapters_ffmeta(ffmeta_path, title, _player_chapters(chapters_out, stops_out, config["stop_name"]))
 
     timeline["_meta"] = {
         "timeline_path": str(tl_path),

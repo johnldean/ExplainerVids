@@ -20,6 +20,7 @@ from explainervids.core.backend import probe_backend
 from explainervids.core.verify_layout import check_project_layout
 from explainervids.render.assemble import assemble_video
 from explainervids.render.engine import make_scene_loader, render_project
+from explainervids.render.export import export_project
 from explainervids.render.preview import render_previews
 from explainervids.script import parse_script
 
@@ -381,6 +382,15 @@ def _cmd_assemble(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_export(args: argparse.Namespace) -> int:
+    root = Path(args.dir).resolve()
+    res = export_project(root, load_timeline(root), out_dir=args.out, name=args.name)
+    print(f"[export] {res['dir']}: {Path(res['video']).name}, poster.png, {len(res['stills'])} stills")
+    for rel in res["stills"]:
+        print(f"  {rel}")
+    return 0
+
+
 def _cmd_build(args: argparse.Namespace) -> int:
     t_total = time.monotonic()
     root = Path(args.dir).resolve()
@@ -557,6 +567,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_asm = sub.add_parser("assemble", help="Concat scene MP4s (-c:v copy), mux audio + chapters, and check")
     p_asm.add_argument("dir", help="Project directory")
     p_asm.set_defaults(func=_cmd_assemble)
+
+    p_exp = sub.add_parser("export", help="Write a publish folder: video, captions, poster, and named stills")
+    p_exp.add_argument("dir", help="Project directory")
+    p_exp.add_argument("--out", default=None, help="Output folder (default: project.json export.dir or out/export)")
+    p_exp.add_argument("--name", default=None, help="Video and caption file name (default: export.name or slug)")
+    p_exp.set_defaults(func=_cmd_export)
 
     p_bld = sub.add_parser("build", help="Run full ExplainerVids pipeline end-to-end")
     p_bld.add_argument("dir", help="Project directory")
