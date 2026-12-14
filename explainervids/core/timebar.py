@@ -45,7 +45,7 @@ def draw_timebar(
     global_t: float,
     theme: Theme = DEFAULT_THEME,
 ) -> None:
-    """Render the sleek top chapter progress bar and glowing playhead cursor."""
+    """Render the top chapter bar: one labelled segment per chapter, an amber marker per question stop, and the playhead."""
     bar_rect = skia.Rect.MakeXYWH(0.0, 0.0, float(WIDTH), float(TIMEBAR_H))
 
     # Opaque warm-neutral backing so partial clip-redraws of 0..TIMEBAR_H are idempotent.
@@ -65,10 +65,11 @@ def draw_timebar(
     font_active = make_font(MIN_TIMEBAR_FONT_PX, kind="sans", weight="semibold")
     font_idle = make_font(MIN_TIMEBAR_FONT_PX, kind="sans", weight="regular")
     metrics = font_active.getMetrics()
-    text_baseline_y = 26.0 - (metrics.fAscent + metrics.fDescent) * 0.5
+    text_baseline_y = 22.0 - (metrics.fAscent + metrics.fDescent) * 0.5
 
-    rail_y = float(TIMEBAR_H) - 10.0
+    rail_y = float(TIMEBAR_H) - 17.0
     rail_h = 3.0
+    stops = timeline.get("stops") or []
 
     # Determine active chapter index
     active_idx = -1
@@ -102,11 +103,16 @@ def draw_timebar(
             div_paint = skia.Paint(Color=parse_hex(theme.border_hi, 0.55), StrokeWidth=1.5, AntiAlias=True)
             canvas.drawLine(x0, 12.0, x0, float(TIMEBAR_H) - 18.0, div_paint)
 
-        # Label
+        # Label: "3 En route", falling back to the number alone, never a truncated name
         title = str(ch.get("title", f"Part {ch.get('index', i + 1)}"))
+        num = ch.get("number")
         font = font_active if is_active else font_idle
-        avail_w = seg_w - 20.0
-        label = _truncate_to_width(title, font, avail_w)
+        avail_w = seg_w - 12.0
+        label = ""
+        for cand in ([f"{num} {title}", str(num)] if num else [title, title[:1]]):
+            if font.measureText(cand) <= avail_w:
+                label = cand
+                break
         if label:
             if is_active:
                 col = parse_hex(theme.text, 1.0)
@@ -115,7 +121,7 @@ def draw_timebar(
             else:
                 col = parse_hex(theme.text_dim, 0.85)
             txt_w = font.measureText(label)
-            tx = x0 + max(10.0, (seg_w - txt_w) * 0.5)
+            tx = x0 + max(6.0, (seg_w - txt_w) * 0.5)
             txt_paint = skia.Paint(Color=col, AntiAlias=True)
             canvas.drawString(label, tx, text_baseline_y, font, txt_paint)
 
@@ -125,7 +131,7 @@ def draw_timebar(
                 bx = x0 + (seg_w - bar_w) * 0.5
                 accent_p = skia.Paint(Color=parse_hex(theme.blue, 0.85), AntiAlias=True)
                 canvas.drawRoundRect(
-                    skia.Rect.MakeXYWH(bx, 45.0, max(0.0, bar_w), 2.5),
+                    skia.Rect.MakeXYWH(bx, 34.0, max(0.0, bar_w), 2.5),
                     1.25,
                     1.25,
                     accent_p,
@@ -143,9 +149,26 @@ def draw_timebar(
         fill_paint = skia.Paint(Color=parse_hex(theme.sky, 0.95), AntiAlias=True)
         canvas.drawRoundRect(fill_rect, rail_h * 0.5, rail_h * 0.5, fill_paint)
 
+    # Question stops: amber markers on the rail, filled once passed, outlined ahead
+    amber = theme.amber
+    for st in stops:
+        sx0 = _RAIL_LEFT + clamp(float(st["start"]) / total_dur) * _RAIL_W
+        sx1 = _RAIL_LEFT + clamp(float(st["end"]) / total_dur) * _RAIL_W
+        if sx1 - sx0 < 12.0:
+            mid = (sx0 + sx1) * 0.5
+            sx0, sx1 = mid - 6.0, mid + 6.0
+        r = skia.Rect.MakeLTRB(sx0, rail_y - 10.0, sx1, rail_y + 10.0)
+        done = t_clamped >= float(st["end"])
+        inside = float(st["start"]) <= t_clamped < float(st["end"])
+        fill = skia.Paint(Color=parse_hex(amber, 0.95 if (done or inside) else 0.22), AntiAlias=True)
+        canvas.drawRoundRect(r, 4.0, 4.0, fill)
+        edge = skia.Paint(Color=parse_hex(theme.text if inside else amber, 1.0), StrokeWidth=2.0 if inside else 1.5,
+                          Style=skia.Paint.kStroke_Style, AntiAlias=True)
+        canvas.drawRoundRect(r, 4.0, 4.0, edge)
+
     # Slim 3px vertical playhead + crisp Sky marker
     cursor_paint = skia.Paint(Color=parse_hex(theme.sky, 0.85), StrokeWidth=3.0, AntiAlias=True)
-    canvas.drawLine(playhead_x, 47.0, playhead_x, float(TIMEBAR_H) - 3.0, cursor_paint)
+    canvas.drawLine(playhead_x, rail_y - 14.0, playhead_x, rail_y + 14.0, cursor_paint)
 
     glow_paint = skia.Paint(Color=parse_hex(theme.sky, 0.55), AntiAlias=True)
     glow_paint.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 5.0))

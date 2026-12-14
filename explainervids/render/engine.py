@@ -196,6 +196,7 @@ def compute_scene_hash(
     meta_payload = {
         "scene_data": scene_data,
         "chapters": timeline.get("chapters", []),
+        "stops": timeline.get("stops", []),
         "duration": timeline.get("duration", 0.0),
         "width": int(timeline.get("width", WIDTH)),
         "height": int(timeline.get("height", HEIGHT)),

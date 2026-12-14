@@ -106,6 +106,23 @@ def _write_chapters_ffmeta(path: Path, title: str, chapters: list[dict[str, Any]
     path.write_text("\n".join(lines), encoding="utf-8")
 
 
+def _player_chapters(chapters: list[dict[str, Any]], stops: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Player chapter list: each chapter split at its stops, so a player's chapter menu can jump to every stop."""
+    out: list[dict[str, Any]] = []
+    for ch in chapters:
+        name = f"{ch['number']}. {ch['title']}" if ch.get("number") else str(ch["title"])
+        t = float(ch["start"])
+        for st in (s for s in stops if s["chapter_index"] == ch["index"]):
+            if float(st["start"]) > t + 1e-6:
+                out.append({"title": name, "start": t, "end": float(st["start"])})
+            out.append({"title": f"Quiz {st['index']}" if st["title"] in ("Q", "Quiz") else st["title"],
+                        "start": float(st["start"]), "end": float(st["end"])})
+            t = float(st["end"])
+        if float(ch["end"]) > t + 1e-6:
+            out.append({"title": name, "start": t, "end": float(ch["end"])})
+    return out
+
+
 def load_timeline(project_dir: str | Path) -> dict[str, Any]:
     """Load build/timeline.json for a project."""
     p = Path(project_dir).resolve() / "build" / "timeline.json"
@@ -143,6 +160,8 @@ def build_timeline(
     scenes_out: list[dict[str, Any]] = []
     speech_cues_out: list[dict[str, Any]] = []
     chapter_spans: dict[int, dict[str, Any]] = {}
+    stop_spans: dict[int, dict[str, Any]] = {}
+    chapter_numbers = {ch.index: ch.number for ch in script.chapters}
 
     cursor_frames = 0
 
@@ -226,6 +245,7 @@ def build_timeline(
                 "title": sc.title,
                 "chapter_index": sc.chapter_index,
                 "chapter_title": sc.chapter_title,
+                "stop": sc.stop,
                 "start": round(scene_start, 6),
                 "end": round(scene_end, 6),
                 "duration": round(scene_dur, 6),
@@ -238,17 +258,32 @@ def build_timeline(
             chapter_spans[sc.chapter_index] = {
                 "index": sc.chapter_index,
                 "title": sc.chapter_title,
+                "number": chapter_numbers.get(sc.chapter_index),
                 "start": round(scene_start, 6),
                 "end": round(scene_end, 6),
             }
         else:
             chapter_spans[sc.chapter_index]["end"] = round(scene_end, 6)
 
+        if sc.stop:
+            if sc.stop not in stop_spans:
+                stop_spans[sc.stop] = {
+                    "index": sc.stop,
+                    "title": sc.stop_title,
+                    "chapter_index": sc.chapter_index,
+                    "start": round(scene_start, 6),
+                    "end": round(scene_end, 6),
+                    "scene_ids": [],
+                }
+            stop_spans[sc.stop]["end"] = round(scene_end, 6)
+            stop_spans[sc.stop]["scene_ids"].append(sc.id)
+
         cursor_frames += scene_frames
 
     total_frames = cursor_frames
     total_duration = total_frames / fps
     chapters_out = [chapter_spans[k] for k in sorted(chapter_spans)]
+    stops_out = [stop_spans[k] for k in sorted(stop_spans)]
 
     timeline: dict[str, Any] = {
         "slug": slug,
@@ -265,6 +300,7 @@ def build_timeline(
             "scene_tail": tail_s,
         },
         "chapters": chapters_out,
+        "stops": stops_out,
         "scenes": scenes_out,
     }
 
@@ -307,7 +343,7 @@ def build_timeline(
 
     _write_vtt(vtt_path, speech_cues_out)
     _write_srt(srt_path, speech_cues_out)
-    _write_chapters_ffmeta(ffmeta_path, title, chapters_out)
+    _write_chapters_ffmeta(ffmeta_path, title, _player_chapters(chapters_out, stops_out))
 
     timeline["_meta"] = {
         "timeline_path": str(tl_path),

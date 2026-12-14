@@ -102,7 +102,7 @@ def build_scene(ctx: SceneContext) -> Scene:
 ### Visual design defaults
 
 1. **Warm-neutral editorial dark theme (`dark`, default):** `#141414` canvas, `#1E1C1C` quiet surfaces, `#F5F5F4` / `#BCBDB9` typography, Sky (`#7CD8F6`), Grass (`#67D391`), Sunlight (`#FFC368`), and Coral (`#E85F4F`) accents, borderless two-tone status pills (`draw_badge(..., status="safe"|"info"|"caution"|"danger", dot=True)`), and auto-cached IBM Plex Sans + IBM Plex Mono. Set `"theme": "light"` in `project.json` for a warm-paper light theme (`#F2F1F0` / `#FAFAFA` / `#1E1C1C`).
-2. **Canvas, top timeline, and safe zone:** 1920x1080 at 30 fps; top chapter timeline (`y = 0..68`) automatically displays every `# Chapter` heading from `SCRIPT.md` in proportion to duration (add `# Quiz 1` or `# Question Break` chapters in `SCRIPT.md` whenever you want visible question breaks on the top bar). Keep all essential text `>= 30 px` inside `SAFE_RECT` (`y = 92..945`).
+2. **Canvas, top timeline, and safe zone:** 1920x1080 at 30 fps; top chapter timeline (`y = 0..68`) automatically displays every `# Chapter` heading from `SCRIPT.md` in proportion to duration, labelled with its number and name. A `# Quiz`, `# Q`, `# Practice` or `# Question break` heading starts a question stop: its scenes stay in the current chapter and show as an amber mark on the rail, not a new segment. Repeat the chapter heading after a stop to resume that chapter. Keep all essential text `>= 30 px` inside `SAFE_RECT` (`y = 92..945`).
 
 ## CLI commands
 

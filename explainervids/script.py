@@ -27,6 +27,8 @@ class SceneSpec:
     title: str
     chapter_index: int
     chapter_title: str
+    stop: int = 0
+    stop_title: str = ""
     visual_notes: list[str] = field(default_factory=list)
     cues: list[Cue] = field(default_factory=list)
 
@@ -35,6 +37,7 @@ class SceneSpec:
 class ChapterSpec:
     index: int
     title: str
+    number: int | None = None
     scene_ids: list[str] = field(default_factory=list)
 
 
@@ -83,7 +86,10 @@ class ScriptDoc:
         return total
 
 
-_RE_CHAPTER = re.compile(r"^#\s+(?:Chapter\s+\d+[\.\:\-\s]+)?(.+?)\s*$", re.IGNORECASE)
+_RE_CHAPTER = re.compile(r"^#\s+(?:Chapter\s+(\d+)[\.\:\-\s]+)?(.+?)\s*$", re.IGNORECASE)
+# A stop heading (`# Quiz 1`, `# Q`, `# Practice`, `# Question break`) marks a question stop inside the current chapter:
+# its scenes stay in that chapter and draw as a marker on the top bar, not as a chapter segment.
+_RE_STOP = re.compile(r"^#\s+(?:Q|Quiz|Practice|Questions?)(?:\b.*)?$", re.IGNORECASE)
 _RE_SCENE = re.compile(r"^##\s+([A-Za-z0-9_\-]+)\s*(.*?)\s*$")
 _RE_HOLD = re.compile(r"^-\s+`([^`]+)`\s+HOLD\s+([0-9]+(?:\.[0-9]+)?)\s*(?::\s*(.*))?$", re.IGNORECASE)
 _RE_SPEECH = re.compile(r"^-\s+`([^`]+)`\s+([A-Z0-9_]+)\s*:\s*(.+?)\s*$")
@@ -104,6 +110,7 @@ def parse_script(path: str | Path) -> ScriptDoc:
     seen_scene_ids: set[str] = set()
 
     cur_chapter: ChapterSpec | None = None
+    cur_stop, cur_stop_title, n_stops = 0, "", 0
     cur_scene: SceneSpec | None = None
     in_body = False
     in_visual = False
@@ -127,16 +134,25 @@ def parse_script(path: str | Path) -> ScriptDoc:
                 metadata[m_meta.group(1).lower()] = m_meta.group(2).strip()
                 continue
             # Also allow `# Chapter 1.` directly without a `---` separator
-            if line.lower().startswith("# chapter") or line.startswith("## "):
+            if line.lower().startswith("# chapter") or line.startswith("## ") or _RE_STOP.match(line):
                 in_body = True
             else:
                 continue
 
         if line.startswith("# ") and not line.startswith("## "):
             in_visual = False
+            if _RE_STOP.match(line):
+                n_stops += 1
+                cur_stop, cur_stop_title = n_stops, line[2:].strip()
+                continue
             m_ch = _RE_CHAPTER.match(line)
-            ch_title = m_ch.group(1).strip() if m_ch else line[2:].strip()
-            cur_chapter = ChapterSpec(index=len(chapters) + 1, title=ch_title)
+            ch_title = m_ch.group(2).strip() if m_ch else line[2:].strip()
+            ch_num = int(m_ch.group(1)) if m_ch and m_ch.group(1) else None
+            cur_stop, cur_stop_title = 0, ""
+            # Repeating the current chapter's heading after a stop resumes that chapter.
+            if cur_chapter is not None and cur_chapter.title == ch_title and cur_chapter.number == ch_num:
+                continue
+            cur_chapter = ChapterSpec(index=len(chapters) + 1, title=ch_title, number=ch_num)
             chapters.append(cur_chapter)
             continue
 
@@ -158,6 +174,8 @@ def parse_script(path: str | Path) -> ScriptDoc:
                 title=stitle,
                 chapter_index=cur_chapter.index,
                 chapter_title=cur_chapter.title,
+                stop=cur_stop,
+                stop_title=cur_stop_title,
             )
             cur_chapter.scene_ids.append(sid)
             scenes.append(cur_scene)

@@ -175,3 +175,37 @@ def build_scene(ctx):
     assert Path(asm["output"]).is_file()
     assert (proj / "out" / "mini-test.vtt").is_file()
     assert (proj / "out" / "mini-test.srt").is_file()
+
+
+def test_question_stops_stay_in_their_chapter(tmp_path: Path) -> None:
+    script_file = tmp_path / "SCRIPT.md"
+    script_file.write_text(
+        """Title: **Stops**
+
+---
+
+# Chapter 1. Pressure
+
+## S10 Teach
+- `s10.1` NARRATOR: One.
+
+# Quiz
+
+## S11 Practice one
+- `s11.1` NARRATOR: Two.
+
+# Chapter 1. Pressure
+
+## S12 Teach more
+- `s12.1` NARRATOR: Three.
+
+# Chapter 2. Compass
+
+## S20 Teach
+- `s20.1` NARRATOR: Four.
+""",
+        encoding="utf-8",
+    )
+    doc = parse_script(script_file)
+    assert [(c.title, c.number) for c in doc.chapters] == [("Pressure", 1), ("Compass", 2)]
+    assert [(s.id, s.chapter_index, s.stop) for s in doc.scenes] == [("S10", 1, 0), ("S11", 1, 1), ("S12", 1, 0), ("S20", 2, 0)]
