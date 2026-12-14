@@ -1,6 +1,28 @@
 """Visual primitives library for ExplainerVids scenes."""
 
+from explainervids.primitives.annotate import (
+    draw_image,
+    draw_label,
+    draw_leader,
+    draw_source,
+    draw_svg,
+    load_image,
+)
 from explainervids.primitives.diagrams import draw_arrow, draw_flow_diagram, draw_node
+from explainervids.primitives.gauges import dial_angle, draw_dial
+from explainervids.primitives.maps import (
+    MapView,
+    area_path,
+    draw_basemap,
+    draw_place,
+    draw_relief,
+    draw_scale_bar,
+    hillshade,
+    line_path,
+    load_geojson,
+    load_relief,
+    map_colors,
+)
 from explainervids.primitives.plots import (
     draw_axes_2d,
     draw_bar_chart,
@@ -8,6 +30,7 @@ from explainervids.primitives.plots import (
     draw_stacked_bar,
     draw_transform_grid,
 )
+from explainervids.primitives.quiz import QuestionLayout, draw_question, layout_question, question_scene
 from explainervids.primitives.shaders import (
     ShaderLayer,
     ambient_grid_shader,
@@ -33,29 +56,52 @@ from explainervids.primitives.text import (
 )
 
 __all__ = [
-    "ShaderLayer",
     "ambient_grid_shader",
+    "area_path",
+    "dial_angle",
     "draw_arrow",
     "draw_axes_2d",
     "draw_badge",
     "draw_bar_chart",
+    "draw_basemap",
     "draw_bg",
     "draw_callout",
     "draw_card",
     "draw_code_block",
     "draw_counter",
+    "draw_dial",
     "draw_equation",
     "draw_flow_diagram",
     "draw_focus_ring",
+    "draw_image",
+    "draw_label",
+    "draw_leader",
     "draw_line_plot",
     "draw_node",
+    "draw_place",
+    "draw_question",
+    "draw_relief",
+    "draw_scale_bar",
+    "draw_source",
     "draw_stacked_bar",
+    "draw_svg",
     "draw_text",
     "draw_title",
     "draw_transform_grid",
     "flow_field_shader",
+    "hillshade",
+    "layout_question",
+    "line_path",
+    "load_geojson",
+    "load_image",
+    "load_relief",
+    "map_colors",
+    "MapView",
     "measure_text",
+    "question_scene",
+    "QuestionLayout",
     "radial_glow_shader",
+    "ShaderLayer",
     "wave_field_shader",
     "wrap_text",
 ]

@@ -74,6 +74,9 @@ from explainervids.primitives import (
     draw_flow_diagram, draw_code_block, draw_callout, draw_badge,
     draw_counter, draw_equation, draw_line_plot, draw_stacked_bar,
     draw_axes_2d, draw_transform_grid, draw_focus_ring, ShaderLayer,
+    draw_image, draw_svg, draw_label, draw_leader, draw_source,       # figures, labels, callouts, source chips
+    MapView, load_geojson, draw_basemap, hillshade, load_relief, draw_place, draw_scale_bar,  # maps
+    draw_dial, layout_question, draw_question, question_scene,       # instrument dials, quiz slides
 )
 
 SCENE_ID = "S01"
