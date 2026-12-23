@@ -139,3 +139,19 @@ def test_top_bar_matches_body_colors(tmp_path: Path) -> None:
         ref = be.rgba_array()[:, :, :3].astype(int)
     for y, x in ((4, 1900), (30, 20), (90, 1900), (600, 960)):
         assert np.abs(img[y, x] - ref[y, x]).max() <= 3, (y, x, img[y, x], ref[y, x])
+
+
+def test_top_bar_keeps_every_frame(tmp_path: Path) -> None:
+    """Every scene video has exactly its timeline's frames, or picture and sound drift apart."""
+    from explainervids.render.engine import _composite
+
+    for n in (30, 31, 32, 33, 204):
+        body = tmp_path / f"{n}.mkv"
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=navy:s=640x360:r=30", "-frames:v", str(n), "-c:v", "libx264", str(body)], check=True)
+        out = tmp_path / f"{n}.mp4"
+        scene = {"id": "S01", "start": 0.0, "end": n / 30, "duration": n / 30, "frames": n, "cues": []}
+        timeline = {"duration": n / 30, "fps": 30, "chapters": [{"index": 1, "number": 1, "title": "One", "start": 0.0, "end": n / 30}], "scenes": [scene], "stops": []}
+        job = dict(scene_id="S01", width=640, fps=30, out_mp4=str(out), body_path=str(body), preset="ultrafast", crf=30)
+        _composite(job, timeline, scene, {"show": True})
+        got = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=nb_frames", "-of", "csv=p=0", str(out)], capture_output=True, text=True, check=True).stdout.strip()
+        assert int(got) == n

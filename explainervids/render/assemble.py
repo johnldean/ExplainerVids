@@ -135,6 +135,10 @@ def final_check(
             errors.append(f"Resolution mismatch: got {actual_w}x{actual_h}, expected {expected_w}x{expected_h}")
         if abs(actual_fps - expected_fps) > 0.15:
             errors.append(f"FPS mismatch: got {actual_fps:.3f}, expected {expected_fps:.3f}")
+        expected_frames = int(timeline.get("frames") or 0)
+        actual_frames = int(v_stream.get("nb_frames") or 0)
+        if expected_frames and actual_frames != expected_frames:
+            errors.append(f"Frame count mismatch: got {actual_frames}, timeline has {expected_frames} (picture and sound drift apart)")
         if dur_diff > 0.25:
             errors.append(
                 f"Duration mismatch: got {actual_dur:.3f}s vs timeline {expected_dur:.3f}s (diff {dur_diff:.3f}s > 0.25s)"

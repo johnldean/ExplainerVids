@@ -374,9 +374,11 @@ def _composite(job: dict[str, Any], timeline: dict[str, Any], scene_data: dict[s
                         buf, last_state = bytes(strip.rgba_bytes()), state
                     yield buf
 
+            # Matroska rounds times to 1 ms; count frames instead, or the overlay drops the last one when it rounds up
+            exact = f"settb=1/{fps},setpts=N"
             cmd = [
                 *base, "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{width}x{TIMEBAR_H}", "-r", str(fps), "-i", "-",
-                "-filter_complex", "[0:v][1:v]overlay=0:0:eof_action=endall:format=yuv420[v]", "-map", "[v]",
+                "-filter_complex", f"[0:v]{exact}[body];[1:v]{exact}[bar];[body][bar]overlay=0:0:eof_action=endall:format=yuv420[v]", "-map", "[v]",
                 "-frames:v", str(n_frames), *encode,
             ]  # fmt: skip
             try:
