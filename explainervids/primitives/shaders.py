@@ -166,8 +166,8 @@ class ShaderLayer:
             r = Rect(float(rect[0]), float(rect[1]), float(rect[2]), float(rect[3]))
 
         shader = self.make_shader(rect=r, t=t, children=children, **uniforms)
-        paint = skia.Paint(AntiAlias=True)
-        paint.setShader(shader)
+        # Not paint.setShader(): skia-python 144 deep-copies the shader there, images included (35 ms per 3000 px texture).
+        paint = skia.Paint(AntiAlias=True, Shader=shader)
         paint.setAlphaf(a)
         if blend_mode is not None:
             paint.setBlendMode(blend_mode)

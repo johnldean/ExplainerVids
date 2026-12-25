@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 import numpy as np
 import pytest
 
@@ -40,3 +42,14 @@ def test_missing_child_and_bad_arrays_raise() -> None:
         ShaderLayer(SKSL).make_shader()
     with pytest.raises(ValueError):
         data_texture(np.zeros((4, 4, 5), np.uint8))
+
+
+def test_large_texture_is_not_copied_per_draw() -> None:
+    child = texture_shader(data_texture(np.zeros((3000, 3000, 4), np.uint8)))
+    layer = ShaderLayer(SKSL)
+    with RenderBackend(64, 64, mode="cpu") as be:
+        t0 = time.perf_counter()
+        for _ in range(20):
+            layer.draw(be.canvas, (0, 0, 64, 64), children={"field": child})
+        # Copying the 36 MB texture takes about 150 ms per draw; drawing 64 x 64 px takes a few ms.
+        assert time.perf_counter() - t0 < 1.0
