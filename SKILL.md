@@ -77,6 +77,7 @@ from explainervids.primitives import (
     draw_image, draw_svg, draw_label, draw_leader, draw_source,       # figures, labels, callouts, source chips
     MapView, load_geojson, draw_basemap, hillshade, load_relief, draw_place, draw_scale_bar,  # maps
     draw_dial, layout_question, draw_question, question_scene,       # instrument dials, quiz slides
+    data_texture, texture_shader,                                    # arrays and images as inputs to ShaderLayer(children=...)
 )
 
 SCENE_ID = "S01"

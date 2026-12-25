@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from functools import lru_cache
 from typing import Any, Iterator
 
+import numpy as np
 import skia
 
 from explainervids.core.easing import clamp
@@ -46,22 +47,66 @@ def _compile_effect(sksl: str) -> skia.RuntimeEffect:
     return effect
 
 
+def data_texture(arr: np.ndarray) -> skia.Image:
+    """An image holding raw data for shaders, from an (H, W) or (H, W, 1 to 4) array: uint8 (read back as 0..1), or
+    float already scaled to 0..1 (stored with 16 bits per channel; values outside are clipped, NaN becomes 0).
+    Channels arrive in order in `.rgba`; unused ones read 0. Scale real units yourself and undo it in the SkSL,
+    because Skia clamps half-float images to 0..1. Keep and reuse the returned image: it is uploaded to the GPU once."""
+    a = np.asarray(arr)
+    a = a[..., None] if a.ndim == 2 else a
+    if a.ndim != 3 or not 1 <= a.shape[2] <= 4:
+        raise ValueError(f"data_texture needs (H, W) or (H, W, 1..4), got {np.shape(arr)}")
+    if a.dtype == np.uint8:
+        kind = skia.ColorType.kRGBA_8888_ColorType
+    elif a.dtype.kind == "f":
+        a = np.round(np.clip(np.nan_to_num(a, nan=0.0), 0.0, 1.0) * 65535.0).astype(np.uint16)
+        kind = skia.ColorType.kR16G16B16A16_unorm_ColorType
+    else:
+        raise ValueError(f"data_texture needs uint8 or float data, got {a.dtype}")
+    if a.shape[2] < 4:
+        full = np.zeros((*a.shape[:2], 4), a.dtype)
+        full[..., : a.shape[2]] = a
+        a = full
+    # Image.MakeRasterData does not keep its Data alive in skia-python 144; fromarray(copy=True) owns the pixels.
+    return skia.Image.fromarray(np.ascontiguousarray(a), colorType=kind, copy=True)
+
+
+def texture_shader(
+    image: skia.Image, smooth: bool = True, mipmaps: bool = False, repeat_x: bool = False
+) -> skia.Shader:
+    """Child shader for `ShaderLayer(children=...)`. In SkSL declare `uniform shader name;` and read it with
+    `name.eval(p)`, p in texels (texel centres at .5). Values come back unmodified (no colour management or
+    premultiplication). `mipmaps` avoids shimmer when a large texture is drawn small."""
+    sampling = skia.SamplingOptions(
+        skia.FilterMode.kLinear if smooth else skia.FilterMode.kNearest,
+        skia.MipmapMode.kLinear if mipmaps else skia.MipmapMode.kNone,
+    )
+    tx = skia.TileMode.kRepeat if repeat_x else skia.TileMode.kClamp
+    return image.makeRawShader(tx, skia.TileMode.kClamp, sampling)
+
+
 class ShaderLayer:
-    """Compiled SkSL shader with convenient uniform binding and canvas drawing."""
+    """Compiled SkSL shader with convenient uniform binding and canvas drawing.
+
+    Shaders can read images and data arrays: declare `uniform shader name;` in the SkSL and pass
+    `children={"name": texture_shader(data_texture(array))}` to `draw`.
+    """
 
     def __init__(self, sksl: str, defaults: dict[str, Any] | None = None) -> None:
         self.sksl = sksl
         self.effect = _compile_effect(sksl)
         self.defaults: dict[str, Any] = dict(defaults or {})
         self._uniform_names: set[str] = {u.name for u in self.effect.uniforms()}
+        self._child_names: set[str] = {c.name for c in self.effect.children()}
 
     def make_shader(
         self,
         rect: Rect | tuple[float, float, float, float] | None = None,
         t: float | None = None,
+        children: dict[str, skia.Shader] | None = None,
         **uniforms: Any,
     ) -> skia.Shader:
-        """Bind uniforms and return a `skia.Shader`."""
+        """Bind uniforms and child shaders and return a `skia.Shader`."""
         if rect is None:
             rx, ry, rw, rh = 0.0, 0.0, float(WIDTH), float(HEIGHT)
         elif isinstance(rect, Rect):
@@ -89,6 +134,11 @@ class ShaderLayer:
                 builder.setUniform(name, _color_to_rgb_vec3(val))
             else:
                 builder.setUniform(name, [float(v) for v in val])
+        given = children or {}
+        if missing := self._child_names - set(given):
+            raise ValueError(f"Shader needs children {sorted(missing)}")
+        for name in self._child_names:
+            builder.setChild(name, given[name])
         return builder.makeShader()
 
     def draw(
@@ -99,6 +149,7 @@ class ShaderLayer:
         alpha: float = 1.0,
         blend_mode: skia.BlendMode | None = None,
         radius: float = 0.0,
+        children: dict[str, skia.Shader] | None = None,
         **uniforms: Any,
     ) -> None:
         """Render the shader across `rect` (or the full frame when `rect` is None)."""
@@ -114,7 +165,7 @@ class ShaderLayer:
         else:
             r = Rect(float(rect[0]), float(rect[1]), float(rect[2]), float(rect[3]))
 
-        shader = self.make_shader(rect=r, t=t, **uniforms)
+        shader = self.make_shader(rect=r, t=t, children=children, **uniforms)
         paint = skia.Paint(AntiAlias=True)
         paint.setShader(shader)
         paint.setAlphaf(a)

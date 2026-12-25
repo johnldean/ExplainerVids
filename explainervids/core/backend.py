@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Literal
 
@@ -68,6 +69,8 @@ class RenderBackend:
         if gr_ctx is None:
             raise RuntimeError("skia.GrDirectContext.MakeGL() returned None")
         self._gr_ctx = gr_ctx
+        # Skia's 256 MB default re-uploads large map and data textures every frame; the budget is a ceiling, not a cost.
+        gr_ctx.setResourceCacheLimit(int(os.environ.get("EXPLAINERVIDS_GPU_CACHE_MB", "2048")) * 1024 * 1024)
 
         surf_info = skia.ImageInfo.MakeN32Premul(self.width, self.height)
         surface = skia.Surface.MakeRenderTarget(gr_ctx, skia.Budgeted.kNo, surf_info)

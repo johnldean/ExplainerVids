@@ -34,8 +34,10 @@ from explainervids.primitives.quiz import QuestionLayout, draw_question, layout_
 from explainervids.primitives.shaders import (
     ShaderLayer,
     ambient_grid_shader,
+    data_texture,
     flow_field_shader,
     radial_glow_shader,
+    texture_shader,
     wave_field_shader,
 )
 from explainervids.primitives.shapes import (
@@ -102,6 +104,8 @@ __all__ = [
     "QuestionLayout",
     "radial_glow_shader",
     "ShaderLayer",
+    "data_texture",
+    "texture_shader",
     "wave_field_shader",
     "wrap_text",
 ]
